@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dice Roller</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --surface-hover: #243044;
+      --border: #2d3a4f;
+      --text: #e8edf4;
+      --muted: #8b9cb3;
+      --accent: #c9a227;
+      --accent-dim: #8a7020;
+      --roll-glow: rgba(201, 162, 39, 0.35);
+      --d4: #e74c3c;
+      --d6: #3498db;
+      --d8: #2ecc71;
+      --d10: #9b59b6;
+      --d12: #e67e22;
+      --d20: #c9a227;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(201, 162, 39, 0.12), transparent),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 2rem 1rem 3rem;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.35rem;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .dice-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .die-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+
+    .die-card:hover {
+      border-color: var(--accent-dim);
+    }
+
+    .die-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .die-label {
+      font-weight: 700;
+      font-size: 1.25rem;
+      letter-spacing: 0.06em;
+    }
+
+    .die-range {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .die-card[data-die="4"] .die-label { color: var(--d4); }
+    .die-card[data-die="6"] .die-label { color: var(--d6); }
+    .die-card[data-die="8"] .die-label { color: var(--d8); }
+    .die-card[data-die="10"] .die-label { color: var(--d10); }
+    .die-card[data-die="12"] .die-label { color: var(--d12); }
+    .die-card[data-die="20"] .die-label { color: var(--d20); }
+
+    .die-visual {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 72px;
+      padding: 0.25rem 0;
+    }
+
+    .die-visual svg {
+      width: 64px;
+      height: 64px;
+      overflow: visible;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+      transition: transform 0.2s ease;
+    }
+
+    .die-card:hover .die-visual svg {
+      transform: translateY(-2px) scale(1.04);
+    }
+
+    .die-card[data-die="4"] .die-shape-main { fill: var(--d4); }
+    .die-card[data-die="4"] .die-shape-shadow { fill: #b03a2e; }
+    .die-card[data-die="4"] .die-shape-light { fill: #f1948a; }
+
+    .die-card[data-die="6"] .die-shape-main { fill: var(--d6); }
+    .die-card[data-die="6"] .die-shape-shadow { fill: #2471a3; }
+    .die-card[data-die="6"] .die-shape-light { fill: #85c1e9; }
+
+    .die-card[data-die="8"] .die-shape-main { fill: var(--d8); }
+    .die-card[data-die="8"] .die-shape-shadow { fill: #1e8449; }
+    .die-card[data-die="8"] .die-shape-light { fill: #82e0aa; }
+
+    .die-card[data-die="10"] .die-shape-main { fill: var(--d10); }
+    .die-card[data-die="10"] .die-shape-shadow { fill: #7d3c98; }
+    .die-card[data-die="10"] .die-shape-light { fill: #c39bd3; }
+
+    .die-card[data-die="12"] .die-shape-main { fill: var(--d12); }
+    .die-card[data-die="12"] .die-shape-shadow { fill: #ca6f1e; }
+    .die-card[data-die="12"] .die-shape-light { fill: #f5b041; }
+
+    .die-card[data-die="20"] .die-shape-main { fill: var(--d20); }
+    .die-card[data-die="20"] .die-shape-shadow { fill: var(--accent-dim); }
+    .die-card[data-die="20"] .die-shape-light { fill: #f4d03f; }
+
+    .die-edge {
+      fill: none;
+      stroke: rgba(0, 0, 0, 0.28);
+      stroke-width: 1.25;
+      stroke-linejoin: round;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .qty-btn {
+      width: 2rem;
+      height: 2rem;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 6px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      line-height: 1;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .qty-btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--muted);
+    }
+
+    .qty-input {
+      width: 2.75rem;
+      text-align: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 0.35rem;
+      font-size: 1rem;
+      font-weight: 600;
+      -moz-appearance: textfield;
+    }
+
+    .qty-input::-webkit-outer-spin-button,
+    .qty-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .roll-die-btn {
+      flex: 1;
+      padding: 0.5rem 0.75rem;
+      border: none;
+      border-radius: 8px;
+      background: var(--surface-hover);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.12s, box-shadow 0.2s;
+    }
+
+    .roll-die-btn:hover {
+      background: var(--border);
+    }
+
+    .roll-die-btn:active {
+      transform: scale(0.98);
+    }
+
+    .actions {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .roll-all-btn {
+      flex: 1;
+      min-width: 160px;
+      padding: 0.9rem 1.5rem;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dim));
+      color: #1a1200;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.2s;
+    }
+
+    .roll-all-btn:hover {
+      box-shadow: 0 4px 24px var(--roll-glow);
+      transform: translateY(-1px);
+    }
+
+    .roll-all-btn:active {
+      transform: translateY(0);
+    }
+
+    .clear-btn {
+      padding: 0.9rem 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 0.12s, border-color 0.12s;
+    }
+
+    .clear-btn:hover {
+      color: var(--text);
+      border-color: var(--muted);
+    }
+
+    .results-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      min-height: 140px;
+    }
+
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .results-title {
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .total {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .total-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 500;
+      margin-right: 0.35rem;
+    }
+
+    .results-empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 1.5rem 0;
+      font-size: 0.95rem;
+    }
+
+    .result-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .result-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .result-group-label {
+      font-weight: 700;
+      font-size: 0.85rem;
+      min-width: 2.5rem;
+      color: var(--muted);
+    }
+
+    .die-results {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .die-result {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 2.25rem;
+      height: 2.25rem;
+      padding: 0 0.4rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      animation: pop 0.25s ease-out;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.6); opacity: 0; }
+      70% { transform: scale(1.08); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .die-result.crit {
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 12px var(--roll-glow);
+    }
+
+    .die-result.fumble {
+      border-color: var(--d4);
+      color: var(--d4);
+    }
+
+    .history {
+      margin-top: 1.5rem;
+    }
+
+    .history-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 0.6rem;
+    }
+
+    .history-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      max-height: 160px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      font-size: 0.85rem;
+      color: var(--muted);
+      padding: 0.35rem 0.5rem;
+      background: var(--bg);
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .history-item strong {
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Dice Roller</h1>
+      <p class="subtitle">Roll D4, D6, D8, D10, D12, and D20 — open this file in any browser.</p>
+    </header>
+
+    <div class="dice-grid" id="dice-grid"></div>
+
+    <div class="actions">
+      <button type="button" class="roll-all-btn" id="roll-all">Roll selected dice</button>
+      <button type="button" class="clear-btn" id="clear">Clear</button>
+    </div>
+
+    <section class="results-panel" aria-live="polite">
+      <div class="results-header">
+        <span class="results-title">Results</span>
+        <div>
+          <span class="total-label">Total</span>
+          <span class="total" id="total">—</span>
+        </div>
+      </div>
+      <div id="results-body">
+        <p class="results-empty">Choose dice and hit roll.</p>
+      </div>
+    </section>
+
+    <section class="history" id="history-section" hidden>
+      <h2 class="history-title">Recent rolls</h2>
+      <ul class="history-list" id="history-list"></ul>
+    </section>
+  </div>
+
+  <script>
+    const DICE = [
+      { sides: 4, label: "D4" },
+      { sides: 6, label: "D6" },
+      { sides: 8, label: "D8" },
+      { sides: 10, label: "D10" },
+      { sides: 12, label: "D12" },
+      { sides: 20, label: "D20" },
+    ];
+
+    const MAX_DICE = 20;
+    const MAX_HISTORY = 12;
+
+    const grid = document.getElementById("dice-grid");
+    const resultsBody = document.getElementById("results-body");
+    const totalEl = document.getElementById("total");
+    const historySection = document.getElementById("history-section");
+    const historyList = document.getElementById("history-list");
+
+    const quantities = new Map(DICE.map((d) => [d.sides, 0]));
+
+    const DIE_SVGS = {
+      4: `<svg viewBox="0 0 64 64" aria-hidden="true">
+        <polygon class="die-shape-shadow" points="32,10 54,48 10,48" />
+        <polygon class="die-shape-main" points="32,14 50,46 14,46" />
+        <polygon class="die-shape-light" points="32,14 50,46 32,46" opacity="0.55" />
+        <line class="die-edge" x1="32" y1="14" x2="32" y2="46" />
+        <line class="die-edge" x1="14" y1="46" x2="50" y2="46" />
+        <line class="die-edge" x1="32" y1="14" x2="14" y2="46" />
+        <line class="die-edge" x1="32" y1="14" x2="50" y2="46" />
+      </svg>`,
+      6: `<svg viewBox="0 0 64 64" aria-hidden="true">
+        <polygon class="die-shape-main" points="16,26 32,36 32,52 16,42" />
+        <polygon class="die-shape-shadow" points="32,36 48,26 48,42 32,52" />
+        <polygon class="die-shape-light" points="16,26 32,16 48,26 32,36" />
+        <polygon class="die-shape-light" points="32,16 48,26 32,36" opacity="0.35" />
+        <polyline class="die-edge" points="16,26 32,16 48,26 48,42 32,52 16,42 16,26" />
+        <line class="die-edge" x1="32" y1="16" x2="32" y2="36" />
+        <line class="die-edge" x1="48" y1="26" x2="32" y2="36" />
+        <line class="die-edge" x1="16" y1="26" x2="32" y2="36" />
+        <line class="die-edge" x1="32" y1="36" x2="32" y2="52" />
+        <text x="26" y="22" text-anchor="middle" font-size="8" font-weight="700" fill="rgba(255,255,255,0.95)">:</text>
+        <text x="26" y="27" text-anchor="middle" font-size="8" font-weight="700" fill="rgba(255,255,255,0.95)">:</text>
+        <text x="26" y="32" text-anchor="middle" font-size="8" font-weight="700" fill="rgba(255,255,255,0.95)">:</text>
+        <text x="38" y="22" text-anchor="middle" font-size="8" font-weight="700" fill="rgba(255,255,255,0.95)">:</text>
+        <text x="38" y="27" text-anchor="middle" font-size="8" font-weight="700" fill="rgba(255,255,255,0.95)">:</text>
+        <text x="38" y="32" text-anchor="middle" font-size="8" font-weight="700" fill="rgba(255,255,255,0.95)">:</text>
+      </svg>`,
+      8: `<svg viewBox="0 0 64 64" aria-hidden="true">
+        <polygon class="die-shape-shadow" points="32,8 50,32 32,56 14,32" />
+        <polygon class="die-shape-main" points="32,12 46,32 32,52 18,32" />
+        <polygon class="die-shape-light" points="32,12 46,32 32,32" opacity="0.5" />
+        <polygon class="die-shape-light" points="32,32 46,32 32,52" opacity="0.25" />
+        <polyline class="die-edge" points="32,12 46,32 32,52 18,32 32,12" />
+        <line class="die-edge" x1="32" y1="12" x2="32" y2="52" />
+        <line class="die-edge" x1="18" y1="32" x2="46" y2="32" />
+      </svg>`,
+      10: `<svg viewBox="0 0 64 64" aria-hidden="true">
+        <polygon class="die-shape-shadow" points="32,6 54,28 44,58 20,58 10,28" />
+        <polygon class="die-shape-main" points="32,10 50,28 42,54 22,54 14,28" />
+        <polygon class="die-shape-light" points="32,10 50,28 32,28" opacity="0.5" />
+        <polygon class="die-shape-light" points="32,28 50,28 42,54 32,54" opacity="0.3" />
+        <polyline class="die-edge" points="32,10 50,28 42,54 22,54 14,28 32,10" />
+        <line class="die-edge" x1="32" y1="10" x2="32" y2="54" />
+        <line class="die-edge" x1="14" y1="28" x2="50" y2="28" />
+        <text x="32" y="33" text-anchor="middle" font-size="9" font-weight="700" fill="rgba(255,255,255,0.9)">10</text>
+      </svg>`,
+      12: `<svg viewBox="0 0 64 64" aria-hidden="true">
+        <polygon class="die-shape-shadow" points="36,14 54,24 54,44 36,54 18,44 18,24" />
+        <polygon class="die-shape-main" points="32,12 50,22 50,42 32,52 14,42 14,22" />
+        <polygon class="die-shape-shadow" points="50,22 54,24 54,44 50,42" />
+        <polygon class="die-shape-shadow" points="50,42 54,44 36,54 32,52" opacity="0.85" />
+        <polygon class="die-shape-light" points="32,12 50,22 32,32 14,22" opacity="0.45" />
+        <polygon class="die-shape-light" points="32,32 50,22 50,42 32,52" opacity="0.25" />
+        <polyline class="die-edge" points="32,12 50,22 50,42 32,52 14,42 14,22 32,12" />
+        <polyline class="die-edge" points="50,22 54,24 54,44 50,42" />
+        <line class="die-edge" x1="32" y1="52" x2="36" y2="54" />
+        <line class="die-edge" x1="32" y1="12" x2="32" y2="32" />
+        <line class="die-edge" x1="14" y1="22" x2="32" y2="32" />
+        <line class="die-edge" x1="50" y1="22" x2="32" y2="32" />
+        <line class="die-edge" x1="14" y1="42" x2="32" y2="32" />
+        <line class="die-edge" x1="50" y1="42" x2="32" y2="32" />
+        <polygon class="die-edge" points="26,22 32,18 38,22 38,28 32,32 26,28" fill="none" />
+      </svg>`,
+      20: `<svg viewBox="0 0 64 64" aria-hidden="true">
+        <polygon class="die-shape-shadow" points="32,6 54,24 48,50 16,50 10,24" />
+        <polygon class="die-shape-main" points="32,10 50,26 45,48 19,48 14,26" />
+        <polygon class="die-shape-light" points="32,10 50,26 32,38 14,26" opacity="0.4" />
+        <polygon class="die-shape-light" points="32,38 50,26 45,48 19,48" opacity="0.25" />
+        <polyline class="die-edge" points="32,10 50,26 45,48 19,48 14,26 32,10" />
+        <line class="die-edge" x1="32" y1="10" x2="32" y2="38" />
+        <line class="die-edge" x1="14" y1="26" x2="50" y2="26" />
+        <line class="die-edge" x1="19" y1="48" x2="32" y2="38" />
+        <line class="die-edge" x1="45" y1="48" x2="32" y2="38" />
+        <line class="die-edge" x1="14" y1="26" x2="32" y2="38" />
+        <line class="die-edge" x1="50" y1="26" x2="32" y2="38" />
+        <text x="32" y="32" text-anchor="middle" font-size="8" font-weight="700" fill="rgba(26,18,0,0.75)">20</text>
+      </svg>`,
+    };
+
+    function rollDie(sides) {
+      return Math.floor(Math.random() * sides) + 1;
+    }
+
+    function clampQty(value) {
+      const n = parseInt(value, 10);
+      if (Number.isNaN(n) || n < 0) return 0;
+      return Math.min(n, MAX_DICE);
+    }
+
+    function setQty(sides, value) {
+      const qty = clampQty(value);
+      quantities.set(sides, qty);
+      const input = document.querySelector(`[data-qty="${sides}"]`);
+      if (input) input.value = qty;
+    }
+
+    function buildGrid() {
+      grid.innerHTML = DICE.map(({ sides, label }) => `
+        <article class="die-card" data-die="${sides}">
+          <div class="die-header">
+            <span class="die-label">${label}</span>
+            <span class="die-range">1–${sides}</span>
+          </div>
+          <div class="die-visual">${DIE_SVGS[sides]}</div>
+          <div class="controls">
+            <button type="button" class="qty-btn" data-action="dec" data-sides="${sides}" aria-label="Fewer ${label}">−</button>
+            <input
+              type="number"
+              class="qty-input"
+              data-qty="${sides}"
+              value="0"
+              min="0"
+              max="${MAX_DICE}"
+              aria-label="${label} count"
+            />
+            <button type="button" class="qty-btn" data-action="inc" data-sides="${sides}" aria-label="More ${label}">+</button>
+            <button type="button" class="roll-die-btn" data-roll="${sides}">Roll</button>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function getRollPlan(filterSides) {
+      const plan = [];
+      for (const { sides, label } of DICE) {
+        if (filterSides !== undefined && sides !== filterSides) continue;
+        const count = quantities.get(sides) ?? 0;
+        if (count > 0) plan.push({ sides, label, count });
+      }
+      return plan;
+    }
+
+    function resultClass(sides, value) {
+      if (sides === 20 && value === 20) return "crit";
+      if (sides === 20 && value === 1) return "fumble";
+      return "";
+    }
+
+    function renderResults(groups) {
+      if (groups.length === 0) {
+        resultsBody.innerHTML = `<p class="results-empty">Set at least one die count above zero.</p>`;
+        totalEl.textContent = "—";
+        return;
+      }
+
+      let total = 0;
+      const html = groups.map(({ sides, label, rolls }) => {
+        const subtotal = rolls.reduce((a, b) => a + b, 0);
+        total += subtotal;
+        const diceHtml = rolls.map((v) =>
+          `<span class="die-result ${resultClass(sides, v)}">${v}</span>`
+        ).join("");
+        return `
+          <div class="result-group">
+            <span class="result-group-label">${label}</span>
+            <div class="die-results">${diceHtml}</div>
+            <span class="die-range">= ${subtotal}</span>
+          </div>
+        `;
+      }).join("");
+
+      resultsBody.innerHTML = `<div class="result-groups">${html}</div>`;
+      totalEl.textContent = String(total);
+      return total;
+    }
+
+    function addHistory(summary, total) {
+      const item = document.createElement("li");
+      item.className = "history-item";
+      item.innerHTML = `<strong>${total}</strong> — ${summary}`;
+      historyList.prepend(item);
+      while (historyList.children.length > MAX_HISTORY) {
+        historyList.lastElementChild.remove();
+      }
+      historySection.hidden = false;
+    }
+
+    function performRoll(filterSides) {
+      const plan = getRollPlan(filterSides);
+      if (plan.length === 0) {
+        renderResults([]);
+        return;
+      }
+
+      const groups = plan.map(({ sides, label, count }) => ({
+        sides,
+        label,
+        rolls: Array.from({ length: count }, () => rollDie(sides)),
+      }));
+
+      const total = renderResults(groups);
+      const summary = groups
+        .map(({ label, rolls }) => `${label}: [${rolls.join(", ")}]`)
+        .join(" · ");
+      addHistory(summary, total);
+    }
+
+    function clearAll() {
+      for (const { sides } of DICE) setQty(sides, 0);
+      resultsBody.innerHTML = `<p class="results-empty">Choose dice and hit roll.</p>`;
+      totalEl.textContent = "—";
+      historyList.innerHTML = "";
+      historySection.hidden = true;
+    }
+
+    buildGrid();
+
+    grid.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+
+      const sides = Number(btn.dataset.sides ?? btn.dataset.roll);
+      if (btn.dataset.action === "inc") setQty(sides, quantities.get(sides) + 1);
+      if (btn.dataset.action === "dec") setQty(sides, quantities.get(sides) - 1);
+      if (btn.dataset.roll) performRoll(sides);
+    });
+
+    grid.addEventListener("input", (e) => {
+      const input = e.target.closest(".qty-input");
+      if (!input) return;
+      setQty(Number(input.dataset.qty), input.value);
+    });
+
+    document.getElementById("roll-all").addEventListener("click", () => performRoll());
+    document.getElementById("clear").addEventListener("click", clearAll);
+  </script>
+</body>
+</html>
